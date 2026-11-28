@@ -16,6 +16,7 @@ import type {
 } from './types.js';
 import type { SlugIndex } from './slugs.js';
 import { remarkMapShortcodes } from './maps.js';
+import { parseCalendarDate } from './calendar-date.js';
 
 // ---------------------------------------------------------------------------
 // Shortcode parsing
@@ -78,9 +79,15 @@ function parseBlogFrontmatter(
     );
   }
 
+  const value =
+    typeof parsed.date === 'string' ? parsed.date.trim() : parsed.date;
   const date =
-    parsed.date instanceof Date ? parsed.date : new Date(parsed.date);
-  if (isNaN(date.getTime())) {
+    typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? parseCalendarDate(value)
+      : value instanceof Date
+        ? value
+        : new Date(value);
+  if (!date || Number.isNaN(date.getTime())) {
     throw new Error(`Invalid date in frontmatter of ${filePath}`);
   }
 

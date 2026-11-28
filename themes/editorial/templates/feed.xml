@@ -11,7 +11,7 @@
       <title>{{ post.frontmatter.title }}</title>
       <link>{{ post | posturl | absurl }}</link>
       <guid isPermaLink="true">{{ post | posturl | absurl }}</guid>
-      <pubDate>{{ post.frontmatter.date | isodate }}</pubDate>
+      <pubDate>{{ post.frontmatter.date | isodate(true) }}</pubDate>
       <description>{{ post.frontmatter.summary or (post.content | truncatewords(50)) }}</description>
     </item>
     {% endfor %}
