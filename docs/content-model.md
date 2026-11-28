@@ -336,6 +336,8 @@ summary: A short description for the blog index
 | `tags`    | string[] | yes      | Tags (can be empty `[]`)              |
 | `summary` | string   | no       | Shown on blog index and RSS feed      |
 
+A publication date written as `YYYY-MM-DD` displays as that calendar day on the post and blog index in any build timezone.
+
 ### Post collections
 
 Create `site/config/posts.yaml` to give each series its own title, source directory, and URL.

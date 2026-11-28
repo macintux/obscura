@@ -30,7 +30,11 @@ import {
 import type { PostCollectionConfig } from './post-collections.js';
 import { replaceMapShortcodes } from './maps.js';
 import { resolveNavigation } from './navigation.js';
-import { dateParts, formatPhotoDate, isPhotoDate } from './photo-date.js';
+import {
+  dateParts,
+  formatCalendarDate,
+  isCalendarDate,
+} from './calendar-date.js';
 
 // ---------------------------------------------------------------------------
 // Nunjucks Environment
@@ -120,9 +124,11 @@ export function createRenderingEngine(
   });
 
   // ISO date string for <time datetime="">
-  env.addFilter('isodate', (date: unknown) => {
+  env.addFilter('isodate', (date: unknown, includeTime = false) => {
     if (!(date instanceof Date)) return '';
-    return isPhotoDate(date) ? formatPhotoDate(date) : date.toISOString();
+    return !includeTime && isCalendarDate(date)
+      ? formatCalendarDate(date)
+      : date.toISOString();
   });
 
   // Srcset from photo variants: {{ photo.variants | srcset }}

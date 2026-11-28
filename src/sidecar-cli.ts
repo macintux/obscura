@@ -3,7 +3,7 @@ import * as p from '@clack/prompts';
 import sharp from 'sharp';
 import { loadGalleryConfig, loadSiteConfig } from './config.js';
 import { generateSidecars } from './sidecar.js';
-import { formatPhotoDate } from './photo-date.js';
+import { formatCalendarDate } from './calendar-date.js';
 import type { GalleryEntry } from './types.js';
 import { KNOWN_LICENSE_TYPES, LICENSE_LABELS } from './types.js';
 import {
@@ -25,7 +25,7 @@ function buildContextLine(target: SidecarEditTarget): string {
     parts.push(target.currentValues.camera);
   }
   if (target.currentValues.date) {
-    parts.push(formatPhotoDate(target.currentValues.date));
+    parts.push(formatCalendarDate(target.currentValues.date));
   }
   if (target.currentValues.lens) {
     parts.push(target.currentValues.lens);
