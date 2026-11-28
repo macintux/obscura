@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { cp, rm, access, mkdir, readFile, rename, symlink, writeFile, mkdtemp } from 'node:fs/promises';
+import { cp, rm, access, mkdir, readFile, rename, symlink, writeFile, mkdtemp, appendFile } from 'node:fs/promises';
 import { build } from '../src/build.js';
 
 const FIXTURE_DIR = resolve(import.meta.dirname, 'fixtures', 'site');
@@ -20,6 +20,23 @@ describe('full build pipeline', () => {
         resolve(photoDir, `test, photo.${extension}`),
       );
     }
+    await appendFile(resolve(photoDir, 'test, photo.yaml'), '\ngps_lat: 0\ngps_lon: -86.1581\n');
+    await appendFile(
+      resolve(WORK_DIR, 'site/config/site.yaml'),
+      '\nmap_style: https://tiles.openfreemap.org/styles/liberty\nmap_zoom: 12.5\n',
+    );
+    await appendFile(
+      resolve(WORK_DIR, 'site/content/posts/hello-world.md'),
+      '\n\n{{< map "test-gallery/test-photo" "A & B <Park> *West*" >}}\n\n' +
+        '{{< map "test-gallery/test-photo" "Second marker" >}}\n',
+    );
+    await appendFile(
+      resolve(WORK_DIR, 'site/content/pages/about.md'),
+      '\n\n{{< map "test-gallery/test-photo" "About marker" >}}\n\n' +
+        '{{< map "test-gallery/missing-photo" "Missing marker" >}}\n\n' +
+        '{{< map "post-assets/post-asset-01" "No GPS marker" >}}\n\n' +
+        '```md\n{{< map "test-gallery/test-photo" "Example marker" >}}\n```\n',
+    );
     // Symlink the real editorial theme (built-in themes stay at project root)
     await mkdir(resolve(WORK_DIR, 'themes'), { recursive: true });
     await symlink(THEME_SRC, resolve(WORK_DIR, 'themes', 'editorial'));
@@ -90,6 +107,26 @@ describe('full build pipeline', () => {
     await expect(access(path)).resolves.toBeUndefined();
     const html = await readFile(path, 'utf-8');
     expect(html).toContain('About');
+  });
+
+  it('renders independent maps in posts and pages with sidecar coordinates', async () => {
+    const post = await readFile(resolve(WORK_DIR, 'dist/blog/hello-world/index.html'), 'utf-8');
+    const page = await readFile(resolve(WORK_DIR, 'dist/about/index.html'), 'utf-8');
+    const homepage = await readFile(resolve(WORK_DIR, 'dist/index.html'), 'utf-8');
+
+    expect(post.match(/class="obscura-map"/g)).toHaveLength(2);
+    expect(post.match(/dist\/maplibre-gl\.js"/g)).toHaveLength(1);
+    expect(post).toContain('data-location-name="A &amp; B &lt;Park&gt; *West*"');
+    expect(post).toContain('data-map-style="https://tiles.openfreemap.org/styles/liberty"');
+    expect(post).toContain('data-map-zoom="12.5" data-longitude="-86.1581" data-latitude="0"');
+    expect(page.match(/class="obscura-map"/g)).toHaveLength(1);
+    expect(page).toContain('data-location-name="About marker"');
+    expect(page).toMatch(/<div class="map-card">\s*<div class="map-card__image">\s*<div class="obscura-map"/);
+    expect(page).toMatch(/<\/div>\s*<div class="map-card__info">\s*<span class="map-card__title">Location: Test Photo<\/span>\s*<span class="map-card__meta">0\.000000, -86\.158100<\/span>/);
+    expect(page).toContain('<!-- map photo not found: test-gallery/missing-photo -->');
+    expect(page).toContain('<!-- map photo has no valid sidecar GPS coordinates: post-assets/post-asset-01 -->');
+    expect(page).toContain('Example marker');
+    expect(homepage).not.toContain('maplibre-gl');
   });
 
   it('generates 404 page', async () => {
