@@ -15,6 +15,7 @@ import type {
   PageFrontmatter,
 } from './types.js';
 import type { SlugIndex } from './slugs.js';
+import { remarkMapShortcodes } from './maps.js';
 
 // ---------------------------------------------------------------------------
 // Shortcode parsing
@@ -137,6 +138,7 @@ function createMarkdownProcessor(basePath: string) {
   return unified()
     .use(remarkParse)
     .use(remarkFrontmatter, ['yaml'])
+    .use(remarkMapShortcodes)
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeBasePath(basePath))
     .use(rehypeStringify, { allowDangerousHtml: true });
